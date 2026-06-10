@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAP Alfredo — Schedule & Attendance</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f1;color:#1a1a1a;min-height:100vh;}
+
+/* HEADER */
+.header{background:#1a1a1a;color:#fff;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.logo{font-size:15px;font-weight:700;letter-spacing:.02em;}
+.logo span{color:#f5a623;}
+.logo-sub{font-size:10px;color:#888;margin-top:1px;}
+.header-time{font-size:13px;color:#ccc;font-variant-numeric:tabular-nums;}
+
+/* TABS */
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e8e8e8;position:sticky;top:44px;z-index:190;}
+.tab{flex:1;padding:12px 0;font-size:13px;font-weight:600;text-align:center;cursor:pointer;color:#999;border-bottom:2px solid transparent;transition:.15s;}
+.tab.active{color:#1a1a1a;border-bottom-color:#f5a623;}
+
+/* CONTAINER */
+.page{display:none;padding:14px;}
+.page.active{display:block;}
+.wrap{max-width:640px;margin:0 auto;}
+
+/* DATE BAR */
+.date-card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;border:1px solid #e8e8e8;}
+.date-row{display:flex;align-items:center;justify-content:space-between;}
+.date-main{font-size:17px;font-weight:700;}
+.date-sub{font-size:11px;color:#999;margin-top:2px;}
+.nav-btns{display:flex;gap:6px;align-items:center;}
+.nav-btn{width:32px;height:32px;border-radius:50%;border:1px solid #ddd;background:#f9f9f9;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:#444;}
+.nav-btn:hover{background:#eee;}
+.today-btn{font-size:12px;font-weight:600;padding:5px 13px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;color:#333;}
+
+/* SUMMARY */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+.stat{background:#fff;border-radius:12px;padding:10px 6px;text-align:center;border:1px solid #ebebeb;}
+.stat-num{font-size:20px;font-weight:700;}
+.stat-lbl{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#aaa;margin-top:2px;}
+.s-duty .stat-num{color:#2e7d32;}
+.s-off .stat-num{color:#999;}
+.s-leave .stat-num{color:#b06a00;}
+.s-absent .stat-num{color:#c0392b;}
+
+/* SEARCH & FILTER */
+.search-box{width:100%;padding:9px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:14px;margin-bottom:8px;outline:none;}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.f-btn{font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;color:#666;}
+.f-btn.active{background:#1a1a1a;border-color:#1a1a1a;color:#fff;}
+
+/* STAFF CARDS */
+.dept-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#bbb;margin:12px 0 5px 2px;}
+.staff-card{background:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:11px;margin-bottom:5px;border:1px solid #ebebeb;}
+.staff-card.is-off{opacity:.4;}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.sname{font-size:13px;font-weight:600;color:#1a1a1a;}
+.sdept{font-size:10px;color:#aaa;margin-top:1px;}
+.shift-tag{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;flex-shrink:0;margin-left:auto;}
+.tag-working{background:#e8f5e9;color:#2e7d32;}
+.tag-off{background:#f0f0f0;color:#888;}
+.tag-leave{background:#fff3e0;color:#b06a00;}
+.tag-absent{background:#fdecea;color:#c0392b;}
+.tag-bgr{background:#e3f2fd;color:#1565c0;}
+.tag-none{background:#f0f0f0;color:#bbb;}
+
+/* ATTENDANCE TAB */
+.att-date-card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;border:1px solid #e8e8e8;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.att-date-main{font-size:16px;font-weight:700;}
+.att-date-sub{font-size:11px;color:#999;margin-top:2px;}
+.download-btn{background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.download-btn:hover{background:#333;}
+.download-btn svg{width:14px;height:14px;fill:#fff;}
+
+.att-search{width:100%;padding:9px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:14px;margin-bottom:8px;outline:none;}
+.att-filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+
+.att-card{background:#fff;border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:10px;margin-bottom:6px;border:1px solid #ebebeb;position:relative;}
+.att-card.punched-both{border-left:3px solid #2e7d32;}
+.att-card.punched-in{border-left:3px solid #f5a623;}
+.att-card.not-punched{border-left:3px solid #e0e0e0;}
+.att-card.is-off-att{opacity:.35;}
+.att-info{flex:1;min-width:0;}
+.att-name{font-size:13px;font-weight:600;color:#1a1a1a;}
+.att-dept{font-size:10px;color:#aaa;margin-top:1px;}
+.att-sched{font-size:11px;color:#888;margin-top:2px;}
+.att-times{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.time-row{display:flex;align-items:center;gap:6px;}
+.time-lbl{font-size:10px;font-weight:700;letter-spacing:.05em;color:#bbb;}
+.time-val{font-size:12px;font-weight:600;color:#1a1a1a;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;}
+.time-val.empty{color:#ddd;}
+.punch-btns{display:flex;gap:5px;}
+.pin-btn{font-size:11px;font-weight:700;padding:5px 11px;border-radius:8px;border:none;cursor:pointer;}
+.btn-in{background:#e8f5e9;color:#2e7d32;}
+.btn-in:hover{background:#c8e6c9;}
+.btn-out{background:#fdecea;color:#c0392b;}
+.btn-out:hover{background:#ffcdd2;}
+.btn-edit{background:#f0f0f0;color:#555;font-size:10px;padding:4px 9px;border-radius:7px;border:none;cursor:pointer;}
+.btn-edit:hover{background:#e0e0e0;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:18px;padding:22px 20px;width:100%;max-width:340px;}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:#999;margin-bottom:16px;}
+.modal-row{margin-bottom:12px;}
+.modal-row label{font-size:12px;font-weight:600;color:#555;display:block;margin-bottom:4px;}
+.modal-row input{width:100%;padding:9px 12px;border-radius:9px;border:1px solid #ddd;font-size:14px;outline:none;}
+.modal-row input:focus{border-color:#999;}
+.modal-btns{display:flex;gap:8px;margin-top:16px;}
+.modal-btns button{flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:600;border:none;cursor:pointer;}
+.btn-cancel{background:#f0f0f0;color:#555;}
+.btn-save{background:#1a1a1a;color:#fff;}
+.btn-clear-time{background:#fdecea;color:#c0392b;font-size:12px;padding:7px;border-radius:8px;border:none;cursor:pointer;width:100%;margin-top:6px;}
+
+/* OUT OF RANGE */
+.out-range-note{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:10px 14px;font-size:12px;color:#8a6d00;text-align:center;margin-bottom:10px;}
+
+/* REPORT PREVIEW */
+.rpt-section{background:#fff;border-radius:12px;border:1px solid #ebebeb;margin-bottom:8px;overflow:hidden;}
+.rpt-section-hdr{padding:10px 14px;background:#f9f9f9;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#888;border-bottom:1px solid #ebebeb;}
+.rpt-row{display:flex;padding:8px 14px;border-bottom:1px solid #f5f5f5;align-items:center;gap:10px;font-size:12px;}
+.rpt-row:last-child{border-bottom:none;}
+.rpt-name{flex:1;font-weight:500;}
+.rpt-sched{color:#999;min-width:70px;}
+.rpt-in{color:#2e7d32;min-width:55px;font-weight:600;}
+.rpt-out{color:#c0392b;min-width:55px;font-weight:600;}
+.rpt-dur{color:#555;min-width:50px;text-align:right;}
+.rpt-status{min-width:60px;text-align:right;}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.b-complete{background:#e8f5e9;color:#2e7d32;}
+.b-partial{background:#fff3e0;color:#b06a00;}
+.b-missing{background:#f0f0f0;color:#999;}
+.b-off{background:#f0f0f0;color:#bbb;}
+.b-absent{background:#fdecea;color:#c0392b;}
+.b-leave{background:#fff3e0;color:#b06a00;}
+
+.footer{text-align:center;font-size:11px;color:#ccc;padding:24px 0 18px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">KAP <span>Alfredo</span></div>
+    <div class="logo-sub">Brigada Hospitality Group</div>
+  </div>
+  <div class="header-time" id="liveTime"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('schedule')">📋 Schedule</div>
+  <div class="tab" onclick="switchTab('attendance')">🕐 Attendance</div>
+  <div class="tab" onclick="switchTab('report')">📊 Report</div>
+</div>
+
+<!-- SCHEDULE TAB -->
+<div class="page active" id="tab-schedule">
+<div class="wrap">
+  <div class="date-card">
+    <div class="date-row">
+      <div>
+        <div class="date-main" id="sDateMain"></div>
+        <div class="date-sub" id="sDateSub"></div>
+      </div>
+      <div class="nav-btns">
+        <button class="nav-btn" onclick="changeDay(-1)">&#8249;</button>
+        <button class="today-btn" onclick="goToday()">Today</button>
+        <button class="nav-btn" onclick="changeDay(1)">&#8250;</button>
+      </div>
+    </div>
+    <div id="sRangeNote"></div>
+  </div>
+  <div class="summary-grid" id="sSummary"></div>
+  <input class="search-box" type="search" placeholder="🔍 Search staff…" id="sSearch" oninput="renderSchedule()">
+  <div class="filter-row" id="sFilter"></div>
+  <div id="sStaffList"></div>
+  <div class="footer">KAP Alfredo · Jun 8–22, 2026 · BHG Operations</div>
+</div>
+</div>
+
+<!-- ATTENDANCE TAB -->
+<div class="page" id="tab-attendance">
+<div class="wrap">
+  <div class="att-date-card">
+    <div>
+      <div class="att-date-main" id="aDateMain"></div>
+      <div class="att-date-sub" id="aDateSub"></div>
+    </div>
+    <button class="download-btn" onclick="downloadReport()">
+      <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4h14v-2H5v2z"/></svg>
+      Download Report
+    </button>
+  </div>
+  <div id="aRangeNote"></div>
+  <input class="att-search" type="search" placeholder="🔍 Search staff…" id="aSearch" oninput="renderAttendance()">
+  <div class="att-filter-row" id="aFilter"></div>
+  <div id="aStaffList"></div>
+  <div class="footer">Tap IN/OUT to record time · Data saved on this device</div>
+</div>
+</div>
+
+<!-- REPORT TAB -->
+<div class="page" id="tab-report">
+<div class="wrap">
+  <div class="att-date-card">
+    <div>
+      <div class="att-date-main" id="rDateMain"></div>
+      <div class="att-date-sub">Attendance Summary</div>
+    </div>
+    <button class="download-btn" onclick="downloadReport()">
+      <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4h14v-2H5v2z"/></svg>
+      Download CSV
+    </button>
+  </div>
+  <div id="reportContent"></div>
+  <div class="footer">KAP Alfredo · BHG Operations</div>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <div class="modal-sub" id="modalSub"></div>
+    <div class="modal-row">
+      <label>Time IN</label>
+      <input type="time" id="modalIn">
+    </div>
+    <div class="modal-row">
+      <label>Time OUT</label>
+      <input type="time" id="modalOut">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveModal()">Save</button>
+    </div>
+    <button class="btn-clear-time" onclick="clearModal()">Clear times</button>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DNAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+const STAFF=[
+  {name:'Dianne',dept:'Heads',bg:'#dce9f7',fg:'#1565c0'},
+  {name:'Leizel',dept:'Heads',bg:'#dce9f7',fg:'#1565c0'},
+  {name:'Poy',dept:'Heads',bg:'#dce9f7',fg:'#1565c0'},
+  {name:'Johncarl',dept:'Cashiers',bg:'#e8f5e9',fg:'#2e7d32'},
+  {name:'Cherrie',dept:'Cashiers',bg:'#e8f5e9',fg:'#2e7d32'},
+  {name:'Sheryl',dept:'Cashiers',bg:'#e8f5e9',fg:'#2e7d32'},
+  {name:'Dwight',dept:'Bar',bg:'#fff3e0',fg:'#b06a00'},
+  {name:'Danilyn',dept:'Bar',bg:'#fff3e0',fg:'#b06a00'},
+  {name:'Art-Samg',dept:'Dining',bg:'#ede7f6',fg:'#5e35b1'},
+  {name:'Jay',dept:'Dining',bg:'#ede7f6',fg:'#5e35b1'},
+  {name:'Rey',dept:'Dining',bg:'#ede7f6',fg:'#5e35b1'},
+  {name:'Bimbo',dept:'Utility',bg:'#fce4ec',fg:'#ad1457'},
+  {name:'Russel',dept:'Utility',bg:'#fce4ec',fg:'#ad1457'},
+  {name:'Sharon',dept:'Utility',bg:'#fce4ec',fg:'#ad1457'},
+  {name:'Efren',dept:'Maintenance',bg:'#f0f0f0',fg:'#555'},
+  {name:'Richard',dept:'Maintenance',bg:'#f0f0f0',fg:'#555'},
+  {name:'Jade (Head Cook)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Jan (Line Cook)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Wilma (Line Cook)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Danilo (Food Dispatcher)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Abby (Pastry Chef)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Wela (Asst Pastry)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Daisy (Washer/FD)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Locomowits (Dishwasher)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Brent (Cook)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Befhel (Food Dispatcher)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Ian (Food Dispatcher)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+  {name:'Aljun (Slicer)',dept:'Kitchen',bg:'#e0f2f1',fg:'#00695c'},
+];
+
+// FINAL CORRECTED SCHEDULE (Jun 8–22, index 0=Jun8 ... 14=Jun22)
+const RAW={
+  'Dianne':      ['OFF','OFF','11-8PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','11-8PM','11-8PM','9-8PM','11-8PM'],
+  'Leizel':      ['','9-6PM','9-6PM','9-6PM','H-OFF','9-6PM','OFF','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM'],
+  'Poy':         ['','OFF','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','OFF','9-6PM','9-6PM','9-6PM','OFF','9-6PM'],
+  'Johncarl':    ['','9-6PM','OFF','10-7PM','10-7PM','9-7PM','9-7PM','10-8PM','10-7PM','OFF','10-7PM','10-7PM','9-7PM','9-8PM','10-8PM'],
+  'Cherrie':     ['','OFF','10-7PM','10-7PM','10-7PM','9-7PM','9-7PM','OFF','10-7PM','10-7PM','10-7PM','10-7PM','9-7PM','9-8PM','OFF'],
+  'Sheryl':      ['','9-6PM','11-8PM','OFF','11-8PM','10-8PM','10-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','10-8PM','9-8PM','10-8PM'],
+  'Dwight':      ['','9-6PM','11-8PM','11-8PM','11-8PM','10-8PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','11-8PM','10-8PM','9-8PM','OFF'],
+  'Danilyn':     ['','OFF','10-7PM','10-7PM','10-7PM','9-7PM','9-7PM','10-7PM','OFF','10-7PM','10-7PM','10-7PM','9-7PM','9-8PM','10-7PM'],
+  'Art-Samg':    ['','LEAVE','LEAVE','OFF','10-8PM','9-8PM','9-8PM','10-8PM','10-8PM','OFF','10-8PM','10-8PM','9-8PM','9-8PM','10-8PM'],
+  'Jay':         ['','OFF','10-7PM','10-7PM','10-7PM','10-7PM','10-7PM','10-7PM','OFF','10-7PM','10-7PM','10-7PM','10-7PM','9-8PM','10-7PM'],
+  'Rey':         ['OFF','9-6PM','11-8PM','11-8PM','11-8PM','10-8PM','10-8PM','11-8PM','11-8PM','OFF','11-8PM','11-8PM','10-8PM','9-8PM','11-8PM'],
+  'Bimbo':       ['','OFF','10-7PM','10-7PM','9-6PM','9-7PM','9-7PM','OFF','7-4PM','9-6PM','10-7PM','9-6PM','9-7PM','9-7PM','OFF'],
+  'Russel':      ['','9-6PM','11-8PM','OFF','11-8PM','11-8PM','11-8PM','10-7PM','10-7PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','10-7PM'],
+  'Sharon':      ['OFF','9-6PM','7-4PM','7-4PM','7-4PM','7-4PM','7-4PM','7-4PM','OFF','7-4PM','7-4PM','7-4PM','7-4PM','7-4PM','7-4PM'],
+  'Efren':       ['','9-6PM','OFF','10-8PM','11-8PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','10-8PM','11-8PM','11-8PM','11-8PM','11-8PM'],
+  'Richard':     ['','BGR','10-8PM','OFF','9-6PM','9-6PM','9-6PM','9-6PM','9-6PM','10-8PM','OFF','9-6PM','9-6PM','9-6PM','9-6PM'],
+  'Jade (Head Cook)':          ['','9-6PM','OFF','11-8PM','11-8PM','11-8PM','10-7PM','10-7PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','9-8PM','10-7PM'],
+  'Jan (Line Cook)':           ['','9-6PM','9-7PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','9-8PM','9-8PM','OFF'],
+  'Wilma (Line Cook)':         ['','9-6PM','OFF','11-8PM','OFF','11-8PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','11-8PM','9-8PM','11-8PM'],
+  'Danilo (Food Dispatcher)':  ['','9-6PM','11-8PM','OFF','11-8PM','10-8PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','10-8PM','9-8PM','10-8PM'],
+  'Abby (Pastry Chef)':        ['','LEAVE','LEAVE','LEAVE','9-7PM','9-7PM','9-7PM','9-7PM','9-7PM','9-7PM','OFF','9-7PM','9-7PM','9-8PM','9-7PM'],
+  'Wela (Asst Pastry)':        ['','ABSENT','9-7PM','10-7PM','10-7PM','10-7PM','10-7PM','10-7PM','OFF','10-7PM','10-7PM','10-7PM','10-7PM','9-8PM','10-7PM'],
+  'Daisy (Washer/FD)':         ['','OFF','11-8PM','10-7PM','10-7PM','9-7PM','9-7PM','10-7PM','OFF','OFF','10-7PM','10-7PM','10-7PM','9-7PM','10-7PM'],
+  'Locomowits (Dishwasher)':   ['','ABSENT','11-8PM','11-8PM','11-8PM','11-8PM','11-8PM','OFF','11-8PM','11-8PM','OFF','11-8PM','11-8PM','9-8PM','11-8PM'],
+  'Brent (Cook)':              ['','OFF','10-8PM','9-8PM','9-8PM','9-8PM','9-8PM','9-8PM','OFF','9-8PM','9-8PM','9-8PM','9-8PM','9-8PM','9-8PM'],
+  'Befhel (Food Dispatcher)':  ['','9-6PM','OFF','10-7PM','10-7PM','9-7PM','9-7PM','10-7PM','10-7PM','OFF','10-7PM','9-8PM','9-8PM','9-8PM','10-7PM'],
+  'Ian (Food Dispatcher)':     ['','9-6PM','10-8PM','11-8PM','OFF','10-8PM','11-8PM','10-8PM','11-8PM','OFF','11-8PM','11-8PM','10-8PM','OFF','10-8PM'],
+  'Aljun (Slicer)':            ['OFF','9-6PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','10-8PM','9-8PM','10-8PM'],
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let viewDate = new Date();
+let sFilter = 'All';
+let aFilter = 'All';
+let modalStaff = null;
+
+// attendance: { "YYYY-MM-DD": { staffName: {in: "HH:MM", out: "HH:MM"} } }
+let attendance = JSON.parse(localStorage.getItem('kap_attendance') || '{}');
+
+function saveAtt() { localStorage.setItem('kap_attendance', JSON.stringify(attendance)); }
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getAtt(name, d) {
+  const k = dateKey(d);
+  return (attendance[k] && attendance[k][name]) || {in:'', out:''};
+}
+
+function setAtt(name, d, field, val) {
+  const k = dateKey(d);
+  if (!attendance[k]) attendance[k] = {};
+  if (!attendance[k][name]) attendance[k][name] = {in:'', out:''};
+  attendance[k][name][field] = val;
+  saveAtt();
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function inRange(d) { return d >= new Date(2026,5,8) && d <= new Date(2026,5,22); }
+function dayIdx(d) { return Math.floor((d - new Date(2026,5,8)) / 86400000); }
+
+function getShift(name, d) {
+  if (!inRange(d)) return null;
+  const i = dayIdx(d);
+  const data = RAW[name];
+  if (!data || i < 0 || i > 14) return null;
+  return data[i] || '';
+}
+
+function shiftType(s) {
+  if (s === null || s === undefined) return 'none';
+  if (s === '') return 'none';
+  if (s === 'OFF') return 'off';
+  if (s === 'LEAVE' || s === 'H-OFF') return 'leave';
+  if (s === 'ABSENT') return 'absent';
+  if (s === 'BGR') return 'bgr';
+  return 'working';
+}
+
+function tagCls(t) { return {working:'tag-working',off:'tag-off',leave:'tag-leave',absent:'tag-absent',bgr:'tag-bgr',none:'tag-none'}[t]||'tag-none'; }
+function tagLbl(s,t) {
+  if (t==='off') return 'OFF';
+  if (t==='leave') return s==='H-OFF'?'Half-day OFF':'On Leave';
+  if (t==='absent') return 'Absent';
+  if (t==='bgr') return 'At BGR';
+  if (t==='none') return '—';
+  return s;
+}
+
+function initials(n) { return n.replace(/[()]/g,'').split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase(); }
+function fmtDate(d) { return `${DNAMES[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; }
+
+function timeDiff(inT, outT) {
+  if (!inT || !outT) return '';
+  const [ih,im] = inT.split(':').map(Number);
+  const [oh,om] = outT.split(':').map(Number);
+  let mins = (oh*60+om) - (ih*60+im);
+  if (mins < 0) mins += 1440;
+  const h = Math.floor(mins/60), m = mins%60;
+  return `${h}h${m>0?` ${m}m`:''}`;
+}
+
+function fmt12(t) {
+  if (!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  return `${h%12||12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+function nowTime() {
+  const n = new Date();
+  return `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+}
+
+// ── LIVE CLOCK ────────────────────────────────────────────────────────────
+function updateClock() {
+  const n = new Date();
+  const h = n.getHours(), m = n.getMinutes(), s = n.getSeconds();
+  const ampm = h>=12?'PM':'AM';
+  document.getElementById('liveTime').textContent =
+    `${h%12||12}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ampm}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const ids = ['schedule','attendance','report'];
+    t.classList.toggle('active', ids[i]===name);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='report') renderReport();
+}
+
+// ── DAY NAV ───────────────────────────────────────────────────────────────
+function changeDay(n) { viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate()+n); renderAll(); }
+function goToday() { viewDate = new Date(); renderAll(); }
+function renderAll() { renderSchedule(); renderAttendance(); renderReport(); }
+
+// ── SCHEDULE ──────────────────────────────────────────────────────────────
+function renderSchedule() {
+  const d = viewDate;
+  const ir = inRange(d);
+  document.getElementById('sDateMain').textContent = fmtDate(d);
+  document.getElementById('sDateSub').textContent = ir ? 'Jun 8–22, 2026 Schedule' : 'Outside schedule period';
+  document.getElementById('sRangeNote').innerHTML = ir ? '' :
+    '<div class="out-range-note" style="margin-top:10px">⚠️ Walang schedule data para sa date na ini. Jun 8–22 ra ang available.</div>';
+
+  let wd=0,of=0,lv=0,ab=0;
+  STAFF.forEach(s => {
+    const t = shiftType(getShift(s.name,d));
+    if (t==='working'||t==='bgr') wd++;
+    else if (t==='off'||t==='none') of++;
+    else if (t==='leave') lv++;
+    else if (t==='absent') ab++;
+  });
+  document.getElementById('sSummary').innerHTML = `
+    <div class="stat s-duty"><div class="stat-num">${wd}</div><div class="stat-lbl">On Duty</div></div>
+    <div class="stat s-off"><div class="stat-num">${of}</div><div class="stat-lbl">OFF</div></div>
+    <div class="stat s-leave"><div class="stat-num">${lv}</div><div class="stat-lbl">Leave</div></div>
+    <div class="stat s-absent"><div class="stat-num">${ab}</div><div class="stat-lbl">Absent</div></div>
+  `;
+
+  const depts = ['All',...new Set(STAFF.map(s=>s.dept))];
+  document.getElementById('sFilter').innerHTML = depts.map(dep=>
+    `<button class="f-btn ${sFilter===dep?'active':''}" onclick="sFilter='${dep}';renderSchedule()">${dep}</button>`
+  ).join('');
+
+  const search = document.getElementById('sSearch').value.toLowerCase();
+  let filtered = STAFF.filter(s => sFilter==='All'||s.dept===sFilter);
+  if (search) filtered = filtered.filter(s => s.name.toLowerCase().includes(search));
+
+  const byDept = {};
+  filtered.forEach(s => { if(!byDept[s.dept]) byDept[s.dept]=[]; byDept[s.dept].push(s); });
+
+  let html = filtered.length===0 ? '<div style="text-align:center;padding:40px;color:#ccc;font-size:13px">Walay nakit-an</div>' : '';
+  Object.entries(byDept).forEach(([dept,members]) => {
+    html += `<div class="dept-label">${dept}</div>`;
+    members.forEach(s => {
+      const shift = getShift(s.name,d);
+      const t = shiftType(shift);
+      html += `<div class="staff-card ${(t==='off'||t==='none')?'is-off':''}">
+        <div class="avatar" style="background:${s.bg};color:${s.fg}">${initials(s.name)}</div>
+        <div><div class="sname">${s.name}</div><div class="sdept">${s.dept}</div></div>
+        <span class="shift-tag ${tagCls(t)}">${tagLbl(shift,t)}</span>
+      </div>`;
+    });
+  });
+  document.getElementById('sStaffList').innerHTML = html;
+}
+
+// ── ATTENDANCE ────────────────────────────────────────────────────────────
+function punchNow(name, field) {
+  setAtt(name, viewDate, field, nowTime());
+  renderAttendance();
+  renderReport();
+}
+
+function openModal(name) {
+  modalStaff = name;
+  const att = getAtt(name, viewDate);
+  const shift = getShift(name, viewDate);
+  document.getElementById('modalTitle').textContent = name;
+  document.getElementById('modalSub').textContent = `Scheduled: ${shift || '—'} · ${fmtDate(viewDate)}`;
+  document.getElementById('modalIn').value = att.in || '';
+  document.getElementById('modalOut').value = att.out || '';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); modalStaff = null; }
+
+function saveModal() {
+  if (!modalStaff) return;
+  const inV = document.getElementById('modalIn').value;
+  const outV = document.getElementById('modalOut').value;
+  const k = dateKey(viewDate);
+  if (!attendance[k]) attendance[k] = {};
+  attendance[k][modalStaff] = {in: inV, out: outV};
+  saveAtt();
+  closeModal();
+  renderAttendance();
+  renderReport();
+}
+
+function clearModal() {
+  document.getElementById('modalIn').value = '';
+  document.getElementById('modalOut').value = '';
+}
+
+function renderAttendance() {
+  const d = viewDate;
+  document.getElementById('aDateMain').textContent = fmtDate(d);
+  document.getElementById('aDateSub').textContent = 'Tap IN/OUT to record · Edit to adjust';
+  document.getElementById('aRangeNote').innerHTML = !inRange(d) ?
+    '<div class="out-range-note">⚠️ Outside Jun 8–22 schedule. Pwede gihapon mag-record attendance.</div>' : '';
+
+  const depts = ['All',...new Set(STAFF.map(s=>s.dept))];
+  document.getElementById('aFilter').innerHTML = depts.map(dep=>
+    `<button class="f-btn ${aFilter===dep?'active':''}" onclick="aFilter='${dep}';renderAttendance()">${dep}</button>`
+  ).join('');
+
+  const search = document.getElementById('aSearch').value.toLowerCase();
+  let filtered = STAFF.filter(s => aFilter==='All'||s.dept===aFilter);
+  if (search) filtered = filtered.filter(s => s.name.toLowerCase().includes(search));
+
+  const byDept = {};
+  filtered.forEach(s => { if(!byDept[s.dept]) byDept[s.dept]=[]; byDept[s.dept].push(s); });
+
+  let html = filtered.length===0 ? '<div style="text-align:center;padding:40px;color:#ccc;font-size:13px">Walay nakit-an</div>' : '';
+  Object.entries(byDept).forEach(([dept,members]) => {
+    html += `<div class="dept-label">${dept}</div>`;
+    members.forEach(s => {
+      const shift = getShift(s.name, d);
+      const t = shiftType(shift);
+      const att = getAtt(s.name, d);
+      const hasIn = !!att.in, hasOut = !!att.out;
+      const cardCls = hasIn && hasOut ? 'punched-both' : hasIn ? 'punched-in' : 'not-punched';
+      const isOff = (t==='off'||t==='none');
+
+      html += `<div class="att-card ${cardCls} ${isOff?'is-off-att':''}">
+        <div class="avatar" style="background:${s.bg};color:${s.fg}">${initials(s.name)}</div>
+        <div class="att-info">
+          <div class="att-name">${s.name}</div>
+          <div class="att-dept">${s.dept}</div>
+          <div class="att-sched">Sched: ${shift||'—'}</div>
+        </div>
+        <div class="att-times">
+          <div class="time-row">
+            <span class="time-lbl">IN</span>
+            <span class="time-val ${!att.in?'empty':''}">${att.in ? fmt12(att.in) : '—'}</span>
+          </div>
+          <div class="time-row">
+            <span class="time-lbl">OUT</span>
+            <span class="time-val ${!att.out?'empty':''}">${att.out ? fmt12(att.out) : '—'}</span>
+          </div>
+          <div class="punch-btns" style="margin-top:4px">
+            ${!hasIn ? `<button class="pin-btn btn-in" onclick="punchNow('${s.name.replace(/'/g,"\\'")}','in')">IN</button>` : ''}
+            ${hasIn && !hasOut ? `<button class="pin-btn btn-out" onclick="punchNow('${s.name.replace(/'/g,"\\'")}','out')">OUT</button>` : ''}
+            <button class="btn-edit" onclick="openModal('${s.name.replace(/'/g,"\\'")}')">✎ Edit</button>
+          </div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('aStaffList').innerHTML = html;
+}
+
+// ── REPORT ────────────────────────────────────────────────────────────────
+function attStatus(s, att) {
+  const t = shiftType(s);
+  if (t === 'off') return {label:'OFF', cls:'b-off'};
+  if (t === 'leave') return {label:'On Leave', cls:'b-leave'};
+  if (t === 'absent') return {label:'Absent', cls:'b-absent'};
+  if (t === 'none') return {label:'—', cls:'b-missing'};
+  if (att.in && att.out) return {label:'Complete', cls:'b-complete'};
+  if (att.in) return {label:'No Out', cls:'b-partial'};
+  return {label:'No Record', cls:'b-missing'};
+}
+
+function renderReport() {
+  const d = viewDate;
+  document.getElementById('rDateMain').textContent = fmtDate(d);
+
+  const byDept = {};
+  STAFF.forEach(s => {
+    if (!byDept[s.dept]) byDept[s.dept] = [];
+    byDept[s.dept].push(s);
+  });
+
+  let html = '';
+  Object.entries(byDept).forEach(([dept, members]) => {
+    html += `<div class="rpt-section">
+      <div class="rpt-section-hdr">${dept}</div>`;
+    members.forEach(s => {
+      const shift = getShift(s.name, d);
+      const att = getAtt(s.name, d);
+      const st = attStatus(shift, att);
+      const dur = timeDiff(att.in, att.out);
+      html += `<div class="rpt-row">
+        <span class="rpt-name">${s.name}</span>
+        <span class="rpt-sched">${shift||'—'}</span>
+        <span class="rpt-in">${att.in ? fmt12(att.in) : '—'}</span>
+        <span class="rpt-out">${att.out ? fmt12(att.out) : '—'}</span>
+        <span class="rpt-dur">${dur||'—'}</span>
+        <span class="rpt-status"><span class="badge ${st.cls}">${st.label}</span></span>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  document.getElementById('reportContent').innerHTML = html;
+}
+
+// ── DOWNLOAD CSV ──────────────────────────────────────────────────────────
+function downloadReport() {
+  const d = viewDate;
+  const dateStr = `${String(d.getFullYear())}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const dayName = DNAMES[d.getDay()];
+
+  let csv = `KAP Alfredo - Attendance Report\n`;
+  csv += `Date: ${dayName} ${MONTHS[d.getMonth()]} ${d.getDate()} ${d.getFullYear()}\n`;
+  csv += `Generated: ${new Date().toLocaleString('en-PH')}\n\n`;
+  csv += `Name,Department,Scheduled Shift,Time IN,Time OUT,Hours Worked,Status\n`;
+
+  STAFF.forEach(s => {
+    const shift = getShift(s.name, d);
+    const att = getAtt(s.name, d);
+    const st = attStatus(shift, att);
+    const dur = timeDiff(att.in, att.out);
+    const row = [
+      s.name,
+      s.dept,
+      shift || '—',
+      att.in ? fmt12(att.in) : '—',
+      att.out ? fmt12(att.out) : '—',
+      dur || '—',
+      st.label
+    ].map(v => `"${v}"`).join(',');
+    csv += row + '\n';
+  });
+
+  // Summary
+  let wd=0,of=0,lv=0,ab=0,nr=0;
+  STAFF.forEach(s => {
+    const shift = getShift(s.name,d);
+    const att = getAtt(s.name,d);
+    const st = attStatus(shift,att);
+    if (st.label==='Complete'||st.label==='No Out') wd++;
+    else if (st.label==='OFF') of++;
+    else if (st.label==='On Leave') lv++;
+    else if (st.label==='Absent') ab++;
+    else nr++;
+  });
+  csv += `\nSUMMARY\n`;
+  csv += `"On Duty",${wd}\n"OFF",${of}\n"On Leave",${lv}\n"Absent",${ab}\n"No Record",${nr}\n`;
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `KAP_Attendance_${dateStr}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderSchedule();
+renderAttendance();
+renderReport();
+</script>
+</body>
+</html>
